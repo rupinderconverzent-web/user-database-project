@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Login – Nexus Sales Dashboard</title>
+<meta name="description" content="Sign in to the Nexus Product Sales Analytics Dashboard to manage and visualize your sales data."/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Inter',system-ui,sans-serif;background:#0f1117;min-height:100vh;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden}
+/* Animated background */
+body::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse 80% 60% at 50% 0%,rgba(99,102,241,0.15),transparent),radial-gradient(ellipse 50% 50% at 80% 80%,rgba(139,92,246,0.1),transparent);pointer-events:none}
+.bg-balls{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;}
+.ball{position:absolute;border-radius:50%;filter:blur(60px);opacity:0.2;animation:floatAnim 20s infinite ease-in-out alternate;}
+.ball1{width:300px;height:300px;background:linear-gradient(135deg,#6366f1,#ec4899);top:-50px;left:10%;animation-duration:25s;}
+.ball2{width:400px;height:400px;background:linear-gradient(135deg,#10b981,#3b82f6);bottom:-100px;right:5%;animation-duration:28s;animation-delay:-5s;}
+.ball3{width:250px;height:250px;background:linear-gradient(135deg,#f59e0b,#ef4444);top:40%;left:40%;animation-duration:22s;animation-delay:-10s;}
+.ball4{width:350px;height:350px;background:linear-gradient(135deg,#8b5cf6,#06b6d4);top:20%;right:20%;animation-duration:30s;animation-delay:-15s;}
+.ball5{width:200px;height:200px;background:linear-gradient(135deg,#ec4899,#f59e0b);bottom:10%;left:20%;animation-duration:24s;animation-delay:-2s;}
+.ball6{width:220px;height:220px;background:linear-gradient(135deg,#06b6d4,#10b981);top:10%;left:80%;animation-duration:27s;animation-delay:-7s;}
+.ball7{width:320px;height:320px;background:linear-gradient(135deg,#f59e0b,#6366f1);bottom:30%;right:40%;animation-duration:29s;animation-delay:-12s;}
+.ball8{width:280px;height:280px;background:linear-gradient(135deg,#ef4444,#ec4899);top:60%;left:5%;animation-duration:21s;animation-delay:-4s;}
+.ball9{width:380px;height:380px;background:linear-gradient(135deg,#3b82f6,#8b5cf6);top:5%;left:50%;animation-duration:31s;animation-delay:-18s;}
+.ball10{width:240px;height:240px;background:linear-gradient(135deg,#10b981,#f59e0b);bottom:5%;left:60%;animation-duration:26s;animation-delay:-9s;}
+.ball11{width:350px;height:350px;background:linear-gradient(135deg,#ec4899,#3b82f6);top:35%;left:85%;animation-duration:33s;animation-delay:-11s;}
+.ball12{width:290px;height:290px;background:linear-gradient(135deg,#8b5cf6,#ef4444);bottom:40%;right:15%;animation-duration:23s;animation-delay:-3s;}
+.ball13{width:210px;height:210px;background:linear-gradient(135deg,#06b6d4,#6366f1);top:70%;left:25%;animation-duration:28s;animation-delay:-14s;}
+.ball14{width:310px;height:310px;background:linear-gradient(135deg,#f59e0b,#10b981);bottom:15%;right:85%;animation-duration:30s;animation-delay:-6s;}
+.ball15{width:260px;height:260px;background:linear-gradient(135deg,#6366f1,#06b6d4);top:50%;right:50%;animation-duration:25s;animation-delay:-17s;}
+@keyframes floatAnim{
+  0%{transform:translate(0,0) scale(1) rotate(0deg);}
+  50%{transform:translate(50px,50px) scale(1.1) rotate(180deg);}
+  100%{transform:translate(-50px,-20px) scale(0.9) rotate(360deg);}
+}
+
+.card{position:relative;width:100%;max-width:420px;background:rgba(26,29,46,0.8);border:0.5px solid rgba(255,255,255,0.08);border-radius:20px;padding:48px 40px;backdrop-filter:blur(24px);box-shadow:0 24px 64px rgba(0,0,0,0.4)}
+
+.logo{display:flex;align-items:center;gap:12px;margin-bottom:36px;justify-content:center}
+.logo-icon{width:42px;height:42px;border-radius:12px;background:linear-gradient(135deg,#6366f1,#8b5cf6);display:flex;align-items:center;justify-content:center}
+.logo-icon svg{width:22px;height:22px;fill:#fff}
+.logo-text{font-size:22px;font-weight:700;color:#fff;letter-spacing:-0.5px}
+
+h1{font-size:24px;font-weight:700;color:#f1f5f9;text-align:center;margin-bottom:8px}
+.subtitle{font-size:14px;color:#64748b;text-align:center;margin-bottom:32px}
+
+.messages{margin-bottom:20px}
+.msg-error{background:rgba(239,68,68,0.12);border:0.5px solid rgba(239,68,68,0.3);color:#fca5a5;padding:12px 14px;border-radius:10px;font-size:13px;display:flex;align-items:center;gap:8px}
+
+.form-group{margin-bottom:20px}
+label{display:block;font-size:12px;font-weight:500;color:#94a3b8;margin-bottom:8px;text-transform:uppercase;letter-spacing:.06em}
+input[type="text"],input[type="password"]{width:100%;background:rgba(255,255,255,0.04);border:0.5px solid rgba(255,255,255,0.1);border-radius:10px;padding:12px 16px;color:#f1f5f9;font-size:14px;font-family:inherit;outline:none;transition:border-color .2s,background .2s}
+input:focus{border-color:#6366f1;background:rgba(99,102,241,0.06)}
+input::placeholder{color:#475569}
+
+.btn{width:100%;padding:14px;background:linear-gradient(135deg,#6366f1,#8b5cf6);color:#fff;border:none;border-radius:10px;font-size:14px;font-weight:600;font-family:inherit;cursor:pointer;letter-spacing:.01em;transition:opacity .2s,transform .15s;margin-top:8px}
+.btn:hover{opacity:.9;transform:translateY(-1px)}
+.btn:active{transform:translateY(0)}
+
+.hint{margin-top:24px;text-align:center;font-size:12px;color:#475569}
+.hint code{background:rgba(99,102,241,0.15);color:#a5b4fc;padding:2px 8px;border-radius:4px;font-size:11px}
+</style>
+</head>
+<body>
+<div class="bg-balls">
+  <div class="ball ball1"></div>
+  <div class="ball ball2"></div>
+  <div class="ball ball3"></div>
+  <div class="ball ball4"></div>
+  <div class="ball ball5"></div>
+  <div class="ball ball6"></div>
+  <div class="ball ball7"></div>
+  <div class="ball ball8"></div>
+  <div class="ball ball9"></div>
+  <div class="ball ball10"></div>
+  <div class="ball ball11"></div>
+  <div class="ball ball12"></div>
+  <div class="ball ball13"></div>
+  <div class="ball ball14"></div>
+  <div class="ball ball15"></div>
+</div>
+
+<div class="card">
+  <div class="logo">
+    <div class="logo-icon">
+      <svg viewBox="0 0 16 16"><path d="M8 2L14 5.5V10.5L8 14L2 10.5V5.5L8 2Z"/></svg>
+    </div>
+    <span class="logo-text">Nexus</span>
+  </div>
+
+  <h1>Welcome back</h1>
+  <p class="subtitle">Sign in to your analytics dashboard</p>
+
+  {% if messages %}
+  <div class="messages">
+    {% for message in messages %}
+    <div class="msg-error">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="6"/><line x1="8" y1="5" x2="8" y2="8"/><circle cx="8" cy="11" r=".5" fill="currentColor"/></svg>
+      {{ message }}
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <form method="post" id="login-form">
+    {% csrf_token %}
+    <div class="form-group">
+      <label for="username">Username</label>
+      <input type="text" id="username" name="username" placeholder="Enter your username" autocomplete="username" required/>
+    </div>
+    <div class="form-group">
+      <label for="password">Password</label>
+      <input type="password" id="password" name="password" placeholder="Enter your password" autocomplete="current-password" required/>
+    </div>
+    <button type="submit" class="btn">Sign In →</button>
+  </form>
+
+  <div class="hint">
+    Default admin: <code>admin</code> / <code>admin123</code><br/>
+    Or create one: <code>python manage.py createsuperuser</code>
+  </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,945 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Nexus – Sales Analytics Dashboard</title>
+<meta name="description" content="Product Sales Data Analysis and Visualization Dashboard – upload CSV/PDF files and instantly visualize your sales data."/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+{% autoescape off %}
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+--bg:#f0f2f8;--surface:#ffffff21;--surface2:#f7f8fc;--sidebar:#ffffff;--sidebar2:#f1f5f9;
+--text:#1a1d2e;--text2:#6b7280;--text3:#9ca3af;
+--accent:#6366f1;--accent2:#8b5cf6;--blue:#3b82f6;--green:#10b981;--amber:#f59e0b;--red:#ef4444;
+--border:#e5e7eb;--card-shadow:0 1px 3px rgba(0,0,0,0.08),0 4px 16px rgba(0,0,0,0.04);
+--radius:12px;--radius-sm:8px;
+--sb-text:var(--text);--sb-text2:var(--text2);--sb-text3:var(--text3);--sb-hover:var(--surface2);--sb-border:var(--border);--sb-active-bg:rgba(99,102,241,0.1);--sb-active-txt:#6366f1;
+}
+body.dark{
+--bg:#0f1117;--surface:#1a1d2e3d;--surface2:#252840;--sidebar:#0d0f1a;--sidebar2:#1a1d2e;
+--text:#f1f5f9;--text2:#94a3b8;--text3:#64748b;
+--border:#2d3148;--card-shadow:0 1px 3px rgba(0,0,0,0.3),0 4px 16px rgba(0,0,0,0.2);
+--sb-text:#ffffff;--sb-text2:rgba(255,255,255,0.7);--sb-text3:rgba(255,255,255,0.4);--sb-hover:rgba(255,255,255,0.05);--sb-border:rgba(255,255,255,0.06);--sb-active-bg:rgba(99,102,241,0.2);--sb-active-txt:#a5b4fc;
+}
+body{font-family:'Inter',system-ui,sans-serif;background:var(--bg);color:var(--text);font-size:14px;line-height:1.5;min-height:100vh;transition:background .3s,color .3s}
+.dashboard{display:flex;height:100vh;overflow:hidden}
+.sidebar{width:220px;min-width:220px;background:var(--sidebar);display:flex;flex-direction:column;transition:width .3s cubic-bezier(.4,0,.2,1),min-width .3s;overflow:hidden;flex-shrink:0}
+.sidebar.collapsed{width:60px;min-width:60px}
+.sidebar-header{padding:20px 16px 12px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--sb-border)}
+.logo-icon{width:30px;height:30px;border-radius:8px;background:linear-gradient(135deg,#6366f1,#8b5cf6);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.logo-icon svg{width:16px;height:16px;fill:#fff}
+.logo-text{color:var(--sb-text);font-weight:600;font-size:15px;white-space:nowrap;opacity:1;transition:opacity .2s}
+.sidebar.collapsed .logo-text{opacity:0;width:0;overflow:hidden}
+.sidebar-toggle{margin-left:auto;background:none;border:none;cursor:pointer;color:var(--sb-text3);padding:4px;border-radius:4px;flex-shrink:0;transition:color .2s}
+.sidebar-toggle:hover{color:var(--sb-text)}
+.sidebar-toggle svg{width:16px;height:16px}
+.sidebar-nav{flex:1;padding:8px;overflow:hidden}
+.nav-section{margin-bottom:4px}
+.nav-label{font-size:10px;color:var(--sb-text3);text-transform:uppercase;letter-spacing:.08em;padding:8px 8px 4px;white-space:nowrap;overflow:hidden;transition:opacity .2s}
+.sidebar.collapsed .nav-label{opacity:0}
+.nav-item{display:flex;align-items:center;gap:10px;padding:8px;border-radius:8px;cursor:pointer;color:var(--sb-text2);transition:all .15s;white-space:nowrap;overflow:hidden;text-decoration:none}
+.nav-item:hover{background:var(--sb-hover);color:var(--sb-text)}
+.nav-item.active{background:var(--sb-active-bg);color:var(--sb-active-txt)}
+.nav-icon{width:18px;height:18px;flex-shrink:0;display:flex;align-items:center;justify-content:center}
+.nav-icon svg{width:16px;height:16px}
+.nav-txt{font-size:13px;transition:opacity .2s;opacity:1}
+.sidebar.collapsed .nav-txt{opacity:0;width:0}
+.sidebar-footer{padding:12px;border-top:1px solid var(--sb-border)}
+.user-mini{display:flex;align-items:center;gap:8px;padding:8px;border-radius:8px;overflow:hidden}
+.avatar{width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,#6366f1,#ec4899);display:flex;align-items:center;justify-content:center;color:#fff;font-size:11px;font-weight:600;flex-shrink:0}
+.user-info{overflow:hidden}
+.user-name{color:var(--sb-text);font-size:12px;font-weight:500;white-space:nowrap}
+.user-role{color:var(--sb-text3);font-size:11px;white-space:nowrap}
+.sidebar.collapsed .user-info{display:none}
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden;background:var(--bg);min-width:0}
+.topbar{height:64px;background:var(--surface);border-bottom:0.5px solid var(--border);display:flex;align-items:center;padding:0 20px;gap:12px;flex-shrink:0;position:relative}
+.topbar-title{font-size:15px;font-weight:600;color:var(--text)}
+.topbar-actions{display:flex;align-items:center;gap:8px;margin-left:auto}
+.icon-btn{width:34px;height:34px;border-radius:8px;border:0.5px solid var(--border);background:var(--surface);cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--text2);transition:all .15s;position:relative}
+.icon-btn:hover{background:var(--surface2);color:var(--text);border-color:#6366f1}
+.icon-btn svg{width:16px;height:16px}
+/* Lamp Pull Switch */
+.lamp-pull-wrapper {position: absolute; top: 0; right: 230px; z-index: 1000; height: 100px; display: flex; flex-direction: column; align-items: center;}
+.lamp-cord {width: 2px; height: 40px; background: var(--text3); transition: height 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275); cursor: grab;}
+.lamp-cord:active {cursor: grabbing; height: 60px;}
+.lamp-handle {
+    width: 14px;
+    height: 20px;
+    background: linear-gradient(135deg, #6366f1, #8b5cf6);
+    border-radius: 4px;
+    border-bottom-left-radius: 12px;
+    border-bottom-right-radius: 12px;
+    cursor: grab;
+    box-shadow: 0 4px 12px rgb(0 0 0);
+    transition: transform 0.2s;
+    box-shadow: aquamarine;
+}
+.dark .lamp-handle {    box-shadow: 0 4px 12px rgb(135 135 135);}
+.lamp-handle:active {cursor: grabbing; transform: translateY(20px);}
+.lamp-cord.pulled {animation: pullAnim 0.6s ease;}
+@keyframes pullAnim { 0% { height: 40px; } 40% { height: 75px; } 100% { height: 40px; } }
+.user-pill{display:flex;align-items:center;gap:8px;padding:4px 10px 4px 4px;border-radius:20px;border:0.5px solid var(--border);background:var(--surface);cursor:pointer;transition:all .15s;text-decoration:none}
+.user-pill:hover{border-color:#6366f1;background:var(--surface2)}
+.user-pill-name{font-size:13px;font-weight:500;color:var(--text)}
+.content{flex:1;overflow-y:auto;padding:24px;display:flex;flex-direction:column;gap:24px}
+.content::-webkit-scrollbar{width:4px}
+.content::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+.stats-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px}
+.stat-card{background:var(--surface);border:0.5px solid var(--border);border-radius:var(--radius);padding:16px;transition:all .2s;position:relative;overflow:hidden;animation:fadeInUp .4s ease both}
+.stat-card:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(0,0,0,0.1);border-color:#6366f1}
+.stat-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;border-radius:var(--radius) var(--radius) 0 0}
+.stat-card.s1::before{background:linear-gradient(90deg,#6366f1,#8b5cf6)}
+.stat-card.s2::before{background:linear-gradient(90deg,#10b981,#059669)}
+.stat-card.s3::before{background:linear-gradient(90deg,#f59e0b,#ef4444)}
+.stat-card.s4::before{background:linear-gradient(90deg,#3b82f6,#6366f1)}
+.stat-card:nth-child(1){animation-delay:.05s}
+.stat-card:nth-child(2){animation-delay:.1s}
+.stat-card:nth-child(3){animation-delay:.15s}
+.stat-card:nth-child(4){animation-delay:.2s}
+.stat-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.stat-label{font-size:12px;color:var(--text2);font-weight:500}
+.stat-icon{width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center}
+.stat-icon svg{width:14px;height:14px}
+.si1{background:rgba(99,102,241,0.12);color:#6366f1}
+.si2{background:rgba(16,185,129,0.12);color:#10b981}
+.si3{background:rgba(245,158,11,0.12);color:#f59e0b}
+.si4{background:rgba(59,130,246,0.12);color:#3b82f6}
+.stat-value{font-size:22px;font-weight:600;color:var(--text);line-height:1}
+.stat-change{display:flex;align-items:center;gap:4px;margin-top:6px;font-size:11px}
+.pos{color:#10b981}.neg{color:#ef4444}
+.stat-change span{color:var(--text3)}
+.charts-grid{display:grid;grid-template-columns:repeat(2, minmax(0,1fr));gap:24px;padding: 2% 0;}
+.charts-row{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:24px}
+.card{background:var(--surface);border:0.5px solid var(--border);border-radius:var(--radius);padding:16px;transition:box-shadow .2s}
+.card:hover{box-shadow:0 4px 20px rgba(0,0,0,0.08)}
+.card-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.card-title{font-size:13px;font-weight:600;color:var(--text)}
+.card-sub{font-size:12px;color:var(--text3)}
+.pill{font-size:11px;padding:3px 8px;border-radius:20px;border:0.5px solid var(--border);color:var(--text2);cursor:pointer;transition:all .15s;background:none}
+.pill:hover,.pill.active{background:#6366f1;color:#fff;border-color:#6366f1}
+.pills{display:flex;gap:4px}
+.bottom-row{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:12px}
+.data-table{width:100%;border-collapse:collapse}
+.data-table th{font-size:11px;color:var(--text3);text-align:left;padding:6px 10px;border-bottom:0.5px solid var(--border);font-weight:400;text-transform:uppercase;letter-spacing:.05em}
+.data-table td{padding:8px 10px;border-bottom:0.5px solid var(--border);font-size:12px;color:var(--text)}
+.data-table tr:last-child td{border-bottom:none}
+.data-table tbody tr:hover{background:var(--surface2)}
+.status-pill{font-size:10px;padding:2px 8px;border-radius:10px;font-weight:500}
+.sp-green{background:rgba(16,185,129,0.12);color:#059669}
+.sp-blue{background:rgba(59,130,246,0.12);color:#2563eb}
+.sp-amber{background:rgba(245,158,11,0.12);color:#d97706}
+.upload-zone{border:2px dashed var(--border);border-radius:var(--radius);padding:32px;text-align:center;transition:all .2s;cursor:pointer;background:var(--surface2)}
+.upload-zone:hover,.upload-zone.dragover{border-color:#6366f1;background:rgba(99,102,241,0.05)}
+.upload-zone svg{width:36px;height:36px;color:var(--text3);margin-bottom:10px}
+.upload-zone h3{font-size:14px;font-weight:500;color:var(--text);margin-bottom:4px}
+.upload-zone p{font-size:12px;color:var(--text3)}
+.btn-primary{display:inline-flex;align-items:center;gap:6px;padding:8px 16px;background:linear-gradient(135deg,#6366f1,#8b5cf6);color:#fff;border:none;border-radius:8px;font-size:13px;font-weight:500;font-family:inherit;cursor:pointer;transition:opacity .15s,transform .15s}
+.btn-primary:hover{opacity:.9;transform:translateY(-1px)}
+.btn-sm{padding:5px 10px;font-size:11px;border-radius:6px}
+.btn-danger{background:linear-gradient(135deg,#ef4444,#dc2626)}
+.btn-ghost{background:var(--surface2);color:var(--text2);border:0.5px solid var(--border)}
+.btn-ghost:hover{color:var(--text);border-color:#6366f1;opacity:1;transform:none}
+.top-bar-btns{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.section-title{font-size:13px;font-weight:600;color:var(--text);margin-bottom:10px}
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:200;display:none;align-items:center;justify-content:center;backdrop-filter:blur(4px)}
+.modal-overlay.open{display:flex;animation:fadeIn .2s ease}
+.modal{background:var(--surface);border:0.5px solid var(--border);border-radius:16px;padding:28px;width:100%;max-width:500px;position:relative;box-shadow:0 24px 64px rgba(0,0,0,0.3)}
+.modal-title{font-size:16px;font-weight:600;color:var(--text);margin-bottom:20px}
+.modal-close{position:absolute;top:16px;right:16px;background:none;border:none;cursor:pointer;color:var(--text3);width:28px;height:28px;border-radius:6px;display:flex;align-items:center;justify-content:center}
+.modal-close:hover{background:var(--surface2);color:var(--text)}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.form-group{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
+.form-group label{font-size:11px;font-weight:500;color:var(--text2);text-transform:uppercase;letter-spacing:.05em}
+.form-group input,.form-group select{background:var(--surface2);border:0.5px solid var(--border);border-radius:8px;padding:9px 12px;color:var(--text);font-size:13px;font-family:inherit;outline:none;transition:border-color .15s}
+.form-group input:focus,.form-group select:focus{border-color:#6366f1}
+.toast{position:fixed;bottom:24px;right:24px;padding:12px 18px;border-radius:10px;color:#fff;font-size:13px;font-weight:500;z-index:999;display:none;align-items:center;gap:10px;box-shadow:0 8px 24px rgba(0,0,0,0.2);animation:slideUp .3s ease}
+.toast.show{display:flex}
+.toast-success{background:linear-gradient(135deg,#10b981,#059669)}
+.toast-error{background:linear-gradient(135deg,#ef4444,#dc2626)}
+.empty-state{text-align:center;padding:40px 20px;color:var(--text3)}
+.empty-state svg{width:40px;height:40px;margin-bottom:12px;opacity:.4}
+.empty-state p{font-size:13px}
+.progress-bar-bg{height:4px;background:var(--border);border-radius:2px;overflow:hidden;margin-top:4px}
+.progress-bar{height:100%;border-radius:2px;transition:width .6s cubic-bezier(.4,0,.2,1)}
+.search-input{background:var(--surface2);border:0.5px solid var(--border);border-radius:8px;padding:6px 12px;color:var(--text);font-size:12px;font-family:inherit;outline:none;transition:border-color .15s;width:200px}
+.search-input:focus{border-color:#6366f1}
+.pagination{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:12px;color:var(--text2)}
+.page-btn{padding:4px 10px;border-radius:6px;border:0.5px solid var(--border);background:var(--surface2);color:var(--text2);cursor:pointer;font-size:12px;font-family:inherit;transition:all .15s}
+.page-btn:hover,.page-btn.active{border-color:#6366f1;color:#6366f1;background:rgba(99,102,241,0.08)}
+.page-btn:disabled{opacity:.4;cursor:not-allowed}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes fadeInUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+@keyframes slideUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+.upload-progress{display:none;margin-top:12px}
+.upload-progress.show{display:block}
+.upload-bar{height:6px;background:var(--border);border-radius:3px;overflow:hidden;margin-top:6px}
+.upload-bar-fill{height:100%;background:linear-gradient(90deg,#6366f1,#8b5cf6);width:0%;transition:width .4s ease;border-radius:3px}
+.tag{display:inline-flex;align-items:center;padding:2px 8px;border-radius:20px;font-size:10px;font-weight:500}
+.tag-purple{background:rgba(99,102,241,0.12);color:#6366f1}
+.tag-green{background:rgba(16,185,129,0.12);color:#10b981}
+.tag-amber{background:rgba(245,158,11,0.12);color:#d97706}
+.tag-blue{background:rgba(59,130,246,0.12);color:#2563eb}
+.tag-red{background:rgba(239,68,68,0.12);color:#ef4444}
+.card.draggable{cursor:grab;transition:transform 0.2s,box-shadow 0.2s,opacity 0.2s}
+.card.draggable:active{cursor:grabbing}
+.card.dragging{opacity:0.4;transform:scale(0.98);box-shadow:0 8px 32px rgba(0,0,0,0.15)}
+.card.drag-over{border-color:#6366f1;box-shadow:0 0 0 2px rgba(99,102,241,0.2)}
+.bg-balls{position:fixed;inset:0;z-index:2;pointer-events:none;overflow:hidden;}
+.dashboard{position:relative;z-index:1;}
+.ball{position:absolute;border-radius:50%;filter:blur(4px);opacity:1 ;animation:floatAnim 20s infinite ease-in-out alternate;}
+.ball1{width:5px;height:5px;background:linear-gradient(135deg,#6366f1,#ec4899);top:-50px;left:10%;animation-duration:25s;}
+.ball2{width:5px;height:5px;background:linear-gradient(135deg,#10b981,#3b82f6);bottom:-100px;right:5%;animation-duration:28s;animation-delay:-5s;}
+.ball3{width:5px;height:5px;background:linear-gradient(135deg,#f59e0b,#ef4444);top:40%;left:40%;animation-duration:22s;animation-delay:-10s;}
+.ball4{width:5px;height:5px;background:linear-gradient(135deg,#8b5cf6,#06b6d4);top:20%;right:20%;animation-duration:30s;animation-delay:-15s;}
+.ball5{width:5px;height:5px;background:linear-gradient(135deg,#ec4899,#f59e0b);bottom:10%;left:20%;animation-duration:24s;animation-delay:-2s;}
+.ball6{width:5px;height:5px;background:linear-gradient(135deg,#06b6d4,#10b981);top:10%;left:80%;animation-duration:27s;animation-delay:-7s;}
+.ball7{width:5px;height:5px;background:linear-gradient(135deg,#f59e0b,#6366f1);bottom:30%;right:40%;animation-duration:29s;animation-delay:-12s;}
+.ball8{width:5px;height:5px;background:linear-gradient(135deg,#ef4444,#ec4899);top:60%;left:5%;animation-duration:21s;animation-delay:-4s;}
+.ball9{width:5px;height:5px;background:linear-gradient(135deg,#3b82f6,#8b5cf6);top:5%;left:50%;animation-duration:31s;animation-delay:-18s;}
+.ball10{width:5px;height:5px;background:linear-gradient(135deg,#10b981,#f59e0b);bottom:5%;left:60%;animation-duration:26s;animation-delay:-9s;}
+.ball11{width:5px;height:5px;background:linear-gradient(135deg,#ec4899,#3b82f6);top:35%;left:85%;animation-duration:33s;animation-delay:-11s;}
+.ball12{width:5px;height:5px;background:linear-gradient(135deg,#8b5cf6,#ef4444);bottom:40%;right:15%;animation-duration:23s;animation-delay:-3s;}
+.ball13{width:5px;height:5px;background:linear-gradient(135deg,#06b6d4,#6366f1);top:70%;left:25%;animation-duration:28s;animation-delay:-14s;}
+.ball14{width:5px;height:5px;background:linear-gradient(135deg,#f59e0b,#10b981);bottom:15%;right:85%;animation-duration:30s;animation-delay:-6s;}
+.ball15{width:5px;height:5px;background:linear-gradient(135deg,#6366f1,#06b6d4);top:50%;right:50%;animation-duration:25s;animation-delay:-17s;}
+
+.ball7,.ball8,.ball9,.ball10,.ball11,.ball12,.ball13,.ball14{display:none;}
+@keyframes floatAnim{
+  0%{transform:translate(0,0) scale(1) rotate(0deg);}
+  50%{transform:translate(50px,50px) scale(1.1) rotate(180deg);}
+  100%{transform:translate(-50px,-20px) scale(0.9) rotate(360deg);}
+}
+{% endautoescape %}
+</style>
+</head>
+<body id="body">
+<div class="bg-balls">
+  <div class="ball ball1"></div>
+  <div class="ball ball2"></div>
+  <div class="ball ball3"></div>
+  <div class="ball ball4"></div>
+  <div class="ball ball5"></div>
+  <div class="ball ball6"></div>
+  <div class="ball ball7"></div>
+  <div class="ball ball8"></div>
+  <div class="ball ball9"></div>
+  <div class="ball ball10"></div>
+  <div class="ball ball11"></div>
+  <div class="ball ball12"></div>
+  <div class="ball ball13"></div>
+  <div class="ball ball14"></div>
+  <div class="ball ball15"></div>
+</div>
+<div class="dashboard">
+
+<!-- SIDEBAR -->
+<div class="sidebar" id="sidebar">
+  <div class="sidebar-header">
+    <div class="logo-icon"><svg viewBox="0 0 16 16"><path d="M8 2L14 5.5V10.5L8 14L2 10.5V5.5L8 2Z"/></svg></div>
+    <span class="logo-text">Nexus</span>
+    <button class="sidebar-toggle" onclick="toggleSidebar()">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M10 4L6 8L10 12"/></svg>
+    </button>
+  </div>
+  <div class="sidebar-nav">
+    <div class="nav-section">
+      <div class="nav-label">Main</div>
+      <div class="nav-item active" onclick="showSection('dashboard',this)">
+        <div class="nav-icon"><svg viewBox="0 0 16 16" fill="currentColor"><rect x="1" y="1" width="6" height="6" rx="1.5"/><rect x="9" y="1" width="6" height="6" rx="1.5"/><rect x="1" y="9" width="6" height="6" rx="1.5"/><rect x="9" y="9" width="6" height="6" rx="1.5"/></svg></div>
+        <span class="nav-txt">Dashboard</span>
+      </div>
+      <div class="nav-item" onclick="showSection('upload',this)">
+        <div class="nav-icon"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 10V4M5 7l3-3 3 3"/><rect x="2" y="11" width="12" height="3" rx="1"/></svg></div>
+        <span class="nav-txt">Upload Data</span>
+      </div>
+      <div class="nav-item" onclick="showSection('records',this)">
+        <div class="nav-icon"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="2" width="12" height="12" rx="2"/><line x1="2" y1="6" x2="14" y2="6"/><line x1="6" y1="6" x2="6" y2="14"/></svg></div>
+        <span class="nav-txt">Records</span>
+      </div>
+      <div class="nav-item" onclick="showSection('products',this)">
+        <div class="nav-icon"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="5"/><path d="M8 5v3l2 2"/></svg></div>
+        <span class="nav-txt">Products</span>
+      </div>
+    </div>
+    <div class="nav-section">
+      <div class="nav-label">Export</div>
+      <a class="nav-item" href="/export/csv/" id="exp-csv">
+        <div class="nav-icon"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 2H4a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V6L9 2z"/><polyline points="9,2 9,6 13,6"/></svg></div>
+        <span class="nav-txt">Export CSV</span>
+      </a>
+      <a class="nav-item" href="/export/excel/" id="exp-xlsx">
+        <div class="nav-icon"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1" y="4" width="14" height="10" rx="2"/><path d="M4 4V3a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v1"/><line x1="5" y1="9" x2="11" y2="9"/></svg></div>
+        <span class="nav-txt">Export Excel</span>
+      </a>
+    </div>
+    <div class="nav-section">
+      <div class="nav-label">Account</div>
+      <a class="nav-item" href="/logout/" style="color:rgba(239,68,68,0.7)">
+        <div class="nav-icon"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 2H3a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/><polyline points="11,5 14,8 11,11"/><line x1="14" y1="8" x2="6" y2="8"/></svg></div>
+        <span class="nav-txt">Logout</span>
+      </a>
+    </div>
+  </div>
+  <div class="sidebar-footer">
+    <div class="user-mini">
+      <div class="avatar">{{ user.username|slice:":2"|upper }}</div>
+      <div class="user-info">
+        <div class="user-name">{{ user.username }}</div>
+        <div class="user-role">{% if user.is_superuser %}Admin{% else %}User{% endif %}</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN -->
+  <div class="main">
+    <!-- Lamp Pull wrapper -->
+    <div class="lamp-pull-wrapper" id="lamp-pull-wrapper" onclick="pullToggleTheme()" title="Pull to toggle theme">
+      <div class="lamp-cord" id="lamp-cord"></div>
+      <div class="lamp-handle"></div>
+    </div>
+
+  <div class="topbar">
+    <div class="topbar-title" id="topbar-title">Dashboard</div>
+    <div class="topbar-actions">
+      <button class="btn-primary btn-sm" onclick="showSection('upload',null);openAddModal()">
+        <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="2" x2="8" y2="14"/><line x1="2" y1="8" x2="14" y2="8"/></svg>
+        Add Record
+      </button>
+      <div class="user-pill">
+        <div class="avatar" style="width:24px;height:24px;font-size:10px">{{ user.username|slice:":2"|upper }}</div>
+        <span class="user-pill-name">{{ user.username }}</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <!-- ===== SECTION: DASHBOARD ===== -->
+    <div id="section-dashboard">
+      <div class="stats-grid" id="stats-grid">
+        <div class="stat-card s1">
+          <div class="stat-header"><span class="stat-label">Total Revenue</span><div class="stat-icon si1"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1zm.75 4.25V6h.5A1.75 1.75 0 0 1 11 7.75c0 .966-.784 1.75-1.75 1.75H8.75v.75a.75.75 0 0 1-1.5 0V9.5H6.5a.75.75 0 0 1 0-1.5h.75V7H6.5a.75.75 0 0 1 0-1.5h.75v-.25a.75.75 0 0 1 1.5 0z"/></svg></div></div>
+          <div class="stat-value" id="stat-revenue">—</div>
+          <div class="stat-change" id="stat-revenue-change"><span>Loading...</span></div>
+        </div>
+        <div class="stat-card s2">
+          <div class="stat-header"><span class="stat-label">Total Sales</span><div class="stat-icon si2"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><polyline points="1,12 5,7 9,9 15,3"/></svg></div></div>
+          <div class="stat-value" id="stat-sales">—</div>
+          <div class="stat-change"><span id="stat-qty">— units sold</span></div>
+        </div>
+        <div class="stat-card s3">
+          <div class="stat-header"><span class="stat-label">Total Quantity</span><div class="stat-icon si3"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="3" width="12" height="10" rx="2"/><line x1="2" y1="7" x2="14" y2="7"/></svg></div></div>
+          <div class="stat-value" id="stat-quantity">—</div>
+          <div class="stat-change"><span>Units across all products</span></div>
+        </div>
+        <div class="stat-card s4">
+          <div class="stat-header"><span class="stat-label">Products</span><div class="stat-icon si4"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1" y="1" width="6" height="6" rx="1.5"/><rect x="9" y="1" width="6" height="6" rx="1.5"/><rect x="1" y="9" width="6" height="6" rx="1.5"/><rect x="9" y="9" width="6" height="6" rx="1.5"/></svg></div></div>
+          <div class="stat-value" id="stat-products">—</div>
+          <div class="stat-change"><span>Unique products tracked</span></div>
+        </div>
+      </div>
+
+      <div class="charts-grid" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;">
+        <div class="card">
+          <div class="card-header"><div><div class="card-title">Revenue & Sales Trend</div><div class="card-sub">Monthly performance</div></div></div>
+          <canvas id="chart-monthly" height="120"></canvas>
+        </div>
+        <div class="card">
+          <div class="card-header"><div class="card-title">Revenue by Category</div></div>
+          <canvas id="chart-category" height="120"></canvas>
+        </div>
+        <div class="card">
+          <div class="card-header"><div><div class="card-title">Daily Sales Intensity</div><div class="card-sub">Revenue by day of week</div></div></div>
+          <canvas id="chart-daily" height="120"></canvas>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Top Products by Revenue</div>
+            <span class="pill active" onclick="showSection('records',null)">View All Records →</span>
+          </div>
+          <canvas id="chart-products" height="120"></canvas>
+        </div>
+        <div class="card">
+          <div class="card-header"><div><div class="card-title">Quantity Sold Trend</div><div class="card-sub">Monthly quantity performance</div></div></div>
+          <canvas id="chart-monthly-qty" height="120"></canvas>
+        </div>
+        <div class="card">
+          <div class="card-header"><div class="card-title">Quantity by Category</div></div>
+          <canvas id="chart-category-qty" height="120"></canvas>
+        </div>
+        <div class="card">
+          <div class="card-header"><div><div class="card-title">Average Sales Amount</div><div class="card-sub">Monthly average</div></div></div>
+          <canvas id="chart-sales-size" height="120"></canvas>
+        </div>
+        <div class="card">
+          <div class="card-header"><div class="card-title">Revenue Distribution</div><div class="card-sub">Deals over/under $1000</div></div>
+          <canvas id="chart-revenue-dist" height="120"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== SECTION: UPLOAD ===== -->
+    <div id="section-upload" style="display:none">
+      <div class="card">
+        <div class="card-header">
+          <div><div class="card-title">Upload Sales Data</div><div class="card-sub">CSV or PDF with structured table data</div></div>
+        </div>
+        <div class="upload-zone" id="upload-zone" onclick="document.getElementById('file-input').click()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          <h3>Drag & Drop or Click to Upload</h3>
+          <p>Supports CSV and PDF files · Max 10MB</p>
+          <p id="file-name" style="margin-top:8px;color:#6366f1;font-weight:500;font-size:13px"></p>
+        </div>
+        <input type="file" id="file-input" accept=".csv,.pdf" style="display:none" onchange="handleFileSelect(this)"/>
+        <div class="upload-progress" id="upload-progress">
+          <div style="font-size:12px;color:var(--text2)" id="upload-status">Uploading...</div>
+          <div class="upload-bar"><div class="upload-bar-fill" id="upload-bar-fill"></div></div>
+        </div>
+        <div style="margin-top:16px;display:flex;gap:10px;align-items:center">
+          <button class="btn-primary" onclick="submitUpload()">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 10V4M5 7l3-3 3 3"/></svg>
+            Upload & Process
+          </button>
+          <button class="btn-primary btn-ghost" onclick="downloadSample()">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 4v8M5 9l3 3 3-3"/><rect x="2" y="13" width="12" height="2" rx="1"/></svg>
+            Download Sample CSV
+          </button>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:0">
+        <div class="card-title" style="margin-bottom:12px">Required CSV Format</div>
+        <div style="overflow-x:auto">
+          <table class="data-table">
+            <thead><tr><th>Product Name</th><th>Product Category</th><th>Sales Amount</th><th>Quantity Sold</th><th>Date</th><th>Revenue</th></tr></thead>
+            <tbody>
+              <tr><td>Laptop Pro X</td><td>Electronics</td><td>1200.00</td><td>15</td><td>2024-01-15</td><td>18000.00</td></tr>
+              <tr><td>Wireless Mouse</td><td>Accessories</td><td>25.99</td><td>120</td><td>2024-01-20</td><td>3118.80</td></tr>
+              <tr><td>Desk Chair</td><td>Furniture</td><td>349.99</td><td>8</td><td>2024-02-10</td><td>2799.92</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== SECTION: RECORDS ===== -->
+    <div id="section-records" style="display:none">
+      <div class="card">
+        <div class="card-header" style="flex-wrap:wrap;gap:10px">
+          <div class="card-title">All Sales Records</div>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+            <input class="search-input" id="records-search" placeholder="Search product..." oninput="debounceSearch()" />
+            <button class="btn-primary btn-sm" onclick="openAddModal()">+ Add Record</button>
+            <a href="/export/csv/" class="btn-primary btn-sm btn-ghost" style="text-decoration:none">↓ CSV</a>
+            <a href="/export/excel/" class="btn-primary btn-sm btn-ghost" style="text-decoration:none">↓ Excel</a>
+          </div>
+        </div>
+        <div style="overflow-x:auto">
+          <table class="data-table" id="records-table">
+            <thead><tr><th>#</th><th>Product</th><th>Category</th><th>Sales Amt</th><th>Qty</th><th>Date</th><th>Revenue</th><th>Actions</th></tr></thead>
+            <tbody id="records-tbody"><tr><td colspan="8" style="text-align:center;padding:24px;color:var(--text3)">Loading...</td></tr></tbody>
+          </table>
+        </div>
+        <div class="pagination" id="records-pagination"></div>
+      </div>
+    </div>
+
+    <!-- ===== SECTION: PRODUCTS ===== -->
+    <div id="section-products" style="display:none">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Top Products Performance</div>
+        </div>
+        <div style="overflow-x:auto">
+          <table class="data-table" id="products-table">
+            <thead><tr><th>#</th><th>Product</th><th>Category</th><th>Revenue</th><th>Sales Amt</th><th>Qty</th></tr></thead>
+            <tbody id="products-tbody"><tr><td colspan="6" style="text-align:center;padding:24px;color:var(--text3)">Loading...</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+</div><!-- /main -->
+</div><!-- /dashboard -->
+
+<!-- EDIT MODAL -->
+<div class="modal-overlay" id="edit-modal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('edit-modal')">✕</button>
+    <div class="modal-title" id="modal-title">Edit Record</div>
+    <input type="hidden" id="edit-id"/>
+    <div class="form-row">
+      <div class="form-group"><label>Product Name</label><input id="edit-product" type="text" placeholder="e.g. Laptop Pro X"/></div>
+      <div class="form-group"><label>Category</label><input id="edit-category" type="text" placeholder="e.g. Electronics"/></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>Sales Amount ($)</label><input id="edit-sales" type="number" step="0.01" min="0" placeholder="0.00"/></div>
+      <div class="form-group"><label>Quantity Sold</label><input id="edit-qty" type="number" min="0" placeholder="0"/></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>Date</label><input id="edit-date" type="date"/></div>
+      <div class="form-group"><label>Revenue ($)</label><input id="edit-revenue" type="number" step="0.01" min="0" placeholder="0.00"/></div>
+    </div>
+    <div style="display:flex;gap:10px;margin-top:8px">
+      <button class="btn-primary" onclick="saveRecord()" id="save-btn">Save Changes</button>
+      <button class="btn-primary btn-ghost" onclick="closeModal('edit-modal')">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+const CSRF = (()=>{
+  const c = document.cookie.split(';').find(c=>c.trim().startsWith('csrftoken='));
+  return c ? c.split('=')[1].trim() : '{{ csrf_token }}';
+})();
+
+// ── Utils ──────────────────────────────────────────────────────────
+function fmt(n){return n===null||n===undefined?'—':'$'+parseFloat(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}
+function fmtN(n){return n===null||n===undefined?'—':parseFloat(n).toLocaleString()}
+
+function showToast(msg,type='success'){
+  const t=document.getElementById('toast');
+  t.textContent=msg;
+  t.className='toast toast-'+(type==='error'?'error':'success')+' show';
+  setTimeout(()=>{t.classList.remove('show')},3500);
+}
+
+function getCatTag(cat){
+  const colors=['purple','green','blue','amber','red'];
+  const h=(cat||'').split('').reduce((a,c)=>a+c.charCodeAt(0),0)%colors.length;
+  return `<span class="tag tag-${colors[h]}">${cat||'General'}</span>`;
+}
+
+// ── Sections ───────────────────────────────────────────────────────
+const sections=['dashboard','upload','records','products'];
+function showSection(name, navEl){
+  sections.forEach(s=>{
+    document.getElementById('section-'+s).style.display=s===name?'':'none';
+  });
+  document.querySelectorAll('.nav-item').forEach(i=>i.classList.remove('active'));
+  if(navEl) navEl.classList.add('active');
+  document.getElementById('topbar-title').textContent=name.charAt(0).toUpperCase()+name.slice(1);
+  if(name==='records') loadRecords();
+  if(name==='products') loadProducts();
+}
+
+function toggleSidebar(){
+  document.getElementById('sidebar').classList.toggle('collapsed');
+}
+
+// ── Theme ──────────────────────────────────────────────────────────
+let dark=localStorage.getItem('theme')==='dark';
+function applyTheme(){document.getElementById('body').classList.toggle('dark',dark);}
+function toggleTheme(){dark=!dark;localStorage.setItem('theme',dark?'dark':'light');applyTheme();}
+applyTheme();
+
+function pullToggleTheme() {
+  const cord = document.getElementById('lamp-cord');
+  cord.classList.remove('pulled');
+  void cord.offsetWidth; // trigger reflow
+  cord.classList.add('pulled');
+  setTimeout(() => { toggleTheme(); }, 300);
+}
+
+// ── Stats ──────────────────────────────────────────────────────────
+async function loadStats(){
+  try {
+    const r=await fetch('/api/stats/');
+    const d=await r.json();
+    document.getElementById('stat-revenue').textContent=fmt(d.total_revenue);
+    document.getElementById('stat-sales').textContent=fmt(d.total_sales);
+    document.getElementById('stat-quantity').textContent=fmtN(d.total_quantity);
+    document.getElementById('stat-products').textContent=d.total_products;
+    document.getElementById('stat-qty').textContent=fmtN(d.total_quantity)+' units sold';
+    const chg=d.revenue_change;
+    const el=document.getElementById('stat-revenue-change');
+    if(chg!==0){
+      el.innerHTML=`<span class="${chg>0?'pos':'neg'}">${chg>0?'↑':'↓'}${Math.abs(chg)}%</span><span>vs last month</span>`;
+    } else {
+      el.innerHTML='<span>No month-on-month data</span>';
+    }
+  } catch(e){console.error(e);}
+}
+
+// ── Charts ─────────────────────────────────────────────────────────
+// ── Charts ─────────────────────────────────────────────────────────
+let chartMonthly, chartCategory, chartProducts, chartDaily, chartMonthlyQty, chartCategoryQty, chartSalesSize, chartRevenueDist;
+
+const COLORS=['#6366f1','#10b981','#f59e0b','#3b82f6','#ef4444','#8b5cf6','#06b6d4','#ec4899'];
+
+function chartDefaults(){
+  return {
+    responsive:true,
+    animation:{duration:600},
+    plugins:{legend:{labels:{color:'#94a3b8',font:{family:'Inter',size:11}}}},
+    scales:{x:{grid:{color:'rgba(148,163,184,0.08)'},ticks:{color:'#64748b',font:{family:'Inter',size:11}}},
+            y:{grid:{color:'rgba(148,163,184,0.08)'},ticks:{color:'#64748b',font:{family:'Inter',size:11},callback:v=>'$'+fmtN(v)}}}
+  };
+}
+
+async function loadMonthlyChart(){
+  const r=await fetch('/api/monthly/');
+  const d=await r.json();
+  const months=d.data.map(x=>x.month);
+  const revenues=d.data.map(x=>x.revenue);
+  const sales=d.data.map(x=>x.sales);
+  const ctx=document.getElementById('chart-monthly').getContext('2d');
+  if(chartMonthly) chartMonthly.destroy();
+  chartMonthly=new Chart(ctx,{
+    type:'line',
+    data:{
+      labels:months,
+      datasets:[
+        {label:'Revenue',data:revenues,borderColor:'#6366f1',backgroundColor:'rgba(99,102,241,0.1)',fill:true,tension:.4,pointRadius:4,pointBackgroundColor:'#6366f1'},
+        {label:'Sales',data:sales,borderColor:'#10b981',backgroundColor:'rgba(16,185,129,0.05)',fill:true,tension:.4,pointRadius:4,pointBackgroundColor:'#10b981',borderDash:[6,3]},
+      ]
+    },
+    options:chartDefaults()
+  });
+}
+
+async function loadCategoryChart(){
+  const r=await fetch('/api/categories/');
+  const d=await r.json();
+  const labels=d.data.map(x=>x.category);
+  const values=d.data.map(x=>x.revenue);
+  const ctx=document.getElementById('chart-category').getContext('2d');
+  if(chartCategory) chartCategory.destroy();
+  chartCategory=new Chart(ctx,{
+    type:'doughnut',
+    data:{labels,datasets:[{data:values,backgroundColor:COLORS,borderWidth:0,hoverOffset:6}]},
+    options:{responsive:true,animation:{duration:600},cutout:'65%',plugins:{legend:{position:'bottom',labels:{color:'#94a3b8',font:{family:'Inter',size:11},padding:12}}}}
+  });
+}
+
+async function loadTopProductsChart(){
+  const r=await fetch('/api/top-products/');
+  const d=await r.json();
+  const labels=d.data.map(x=>x.name.length>16?x.name.slice(0,16)+'…':x.name);
+  const values=d.data.map(x=>x.revenue);
+  const ctx=document.getElementById('chart-products').getContext('2d');
+  if(chartProducts) chartProducts.destroy();
+  chartProducts=new Chart(ctx,{
+    type:'bar',
+    data:{labels,datasets:[{label:'Revenue',data:values,backgroundColor:COLORS,borderRadius:6,borderSkipped:false}]},
+    options:{...chartDefaults(),plugins:{legend:{display:false}},scales:{x:{grid:{display:false},ticks:{color:'#64748b',font:{family:'Inter',size:11}}},y:{grid:{color:'rgba(148,163,184,0.08)'},ticks:{color:'#64748b',font:{family:'Inter',size:11},callback:v=>'$'+fmtN(v)}}}}
+  });
+}
+
+async function loadDailyChart() {
+  const r=await fetch('/api/daily/');
+  const d=await r.json();
+  const labels=d.data.map(x=>x.day);
+  const values=d.data.map(x=>x.revenue);
+  const ctx=document.getElementById('chart-daily').getContext('2d');
+  if(chartDaily) chartDaily.destroy();
+  chartDaily=new Chart(ctx,{
+    type:'bar',
+    data:{labels,datasets:[{label:'Revenue',data:values,backgroundColor:'rgba(139,92,246,0.8)',hoverBackgroundColor:'#8b5cf6',borderRadius:4}]},
+    options:{...chartDefaults(),plugins:{legend:{display:false}},scales:{x:{grid:{display:false},ticks:{color:'#64748b',font:{family:'Inter',size:11}}},y:{grid:{color:'rgba(148,163,184,0.08)'},ticks:{color:'#64748b',font:{family:'Inter',size:11},callback:v=>'$'+fmtN(v)}}}}
+  });
+}
+
+async function loadMonthlyQtyChart(){
+  const r=await fetch('/api/quantity-monthly/');
+  const d=await r.json();
+  const ctx=document.getElementById('chart-monthly-qty').getContext('2d');
+  if(chartMonthlyQty) chartMonthlyQty.destroy();
+  chartMonthlyQty=new Chart(ctx,{type:'line',data:{labels:d.data.map(x=>x.month),datasets:[{label:'Quantity',data:d.data.map(x=>x.quantity),borderColor:'#f59e0b',backgroundColor:'rgba(245,158,11,0.1)',fill:true,tension:.4}]},options:chartDefaults()});
+}
+
+async function loadCategoryQtyChart(){
+  const r=await fetch('/api/category-quantity/');
+  const d=await r.json();
+  const ctx=document.getElementById('chart-category-qty').getContext('2d');
+  if(chartCategoryQty) chartCategoryQty.destroy();
+  chartCategoryQty=new Chart(ctx,{type:'doughnut',data:{labels:d.data.map(x=>x.category),datasets:[{data:d.data.map(x=>x.quantity),backgroundColor:COLORS,borderWidth:0}]},options:{responsive:true,cutout:'65%',plugins:{legend:{position:'bottom',labels:{color:'#94a3b8',font:{family:'Inter',size:11},padding:12}}}}});
+}
+
+async function loadSalesSizeChart(){
+  const r=await fetch('/api/sales-size/');
+  const d=await r.json();
+  const ctx=document.getElementById('chart-sales-size').getContext('2d');
+  if(chartSalesSize) chartSalesSize.destroy();
+  chartSalesSize=new Chart(ctx,{type:'bar',data:{labels:d.data.map(x=>x.month),datasets:[{label:'Avg Sales',data:d.data.map(x=>x.avg_sales),backgroundColor:'#10b981',borderRadius:4}]},options:{...chartDefaults(),plugins:{legend:{display:false},tooltip:{callbacks:{label:(c)=>'$'+fmtN(c.raw)}}},scales:{y:{ticks:{callback:v=>'$'+fmtN(v)}}}}});
+}
+
+async function loadRevenueDistChart(){
+  const r=await fetch('/api/revenue-distribution/');
+  const d=await r.json();
+  const ctx=document.getElementById('chart-revenue-dist').getContext('2d');
+  if(chartRevenueDist) chartRevenueDist.destroy();
+  chartRevenueDist=new Chart(ctx,{type:'pie',data:{labels:d.data.map(x=>x.label),datasets:[{data:d.data.map(x=>x.count),backgroundColor:['#6366f1','#ef4444'],borderWidth:0}]},options:{responsive:true,plugins:{legend:{position:'bottom',labels:{color:'#94a3b8',font:{family:'Inter',size:11},padding:12}}}}});
+}
+
+// ── Records Table ──────────────────────────────────────────────────
+let recordPage=1, recordSearch='', searchTimer=null;
+function debounceSearch(){
+  clearTimeout(searchTimer);
+  searchTimer=setTimeout(()=>{recordPage=1;recordSearch=document.getElementById('records-search').value;loadRecords();},350);
+}
+
+async function loadRecords(){
+  const tbody=document.getElementById('records-tbody');
+  tbody.innerHTML='<tr><td colspan="8" style="text-align:center;padding:24px;color:var(--text3)">Loading...</td></tr>';
+  const r=await fetch(`/api/records/?page=${recordPage}&per_page=15&search=${encodeURIComponent(recordSearch)}`);
+  const d=await r.json();
+  if(!d.data.length){
+    tbody.innerHTML='<tr><td colspan="8" style="text-align:center;padding:32px;color:var(--text3)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" width="32" style="display:block;margin:0 auto 8px;opacity:.3"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><circle cx="12" cy="16" r=".5" fill="currentColor"/></svg>No records found. Upload a CSV to get started.</td></tr>';
+    document.getElementById('records-pagination').innerHTML='';
+    return;
+  }
+  tbody.innerHTML=d.data.map((r,i)=>`
+    <tr>
+      <td style="color:var(--text3)">${(recordPage-1)*15+i+1}</td>
+      <td><strong>${r.product_name}</strong></td>
+      <td>${getCatTag(r.category)}</td>
+      <td>${fmt(r.sales_amount)}</td>
+      <td>${fmtN(r.quantity_sold)}</td>
+      <td style="color:var(--text2)">${r.date}</td>
+      <td><strong>${fmt(r.revenue)}</strong></td>
+      <td>
+        <button class="btn-primary btn-sm" onclick="editRecord(${r.id})" style="margin-right:4px">Edit</button>
+        <button class="btn-primary btn-sm btn-danger" onclick="deleteRecord(${r.id})">Del</button>
+      </td>
+    </tr>`).join('');
+  // Pagination
+  const pages=Math.ceil(d.total/15);
+  let html=`<span>${d.total} records</span>&nbsp;`;
+  html+=`<button class="page-btn" onclick="changePage(${recordPage-1})" ${recordPage<=1?'disabled':''}>‹ Prev</button>`;
+  for(let p=Math.max(1,recordPage-2);p<=Math.min(pages,recordPage+2);p++){
+    html+=`<button class="page-btn${p===recordPage?' active':''}" onclick="changePage(${p})">${p}</button>`;
+  }
+  html+=`<button class="page-btn" onclick="changePage(${recordPage+1})" ${recordPage>=pages?'disabled':''}>Next ›</button>`;
+  document.getElementById('records-pagination').innerHTML=html;
+}
+
+function changePage(p){recordPage=p;loadRecords();}
+
+// ── Products Table ─────────────────────────────────────────────────
+async function loadProducts(){
+  const tbody=document.getElementById('products-tbody');
+  tbody.innerHTML='<tr><td colspan="6" style="text-align:center;padding:24px;color:var(--text3)">Loading...</td></tr>';
+  const r=await fetch('/api/top-products/');
+  const d=await r.json();
+  if(!d.data.length){
+    tbody.innerHTML='<tr><td colspan="6" style="text-align:center;padding:24px;color:var(--text3)">No products found.</td></tr>';
+    return;
+  }
+  const maxRev=Math.max(...d.data.map(x=>x.revenue));
+  tbody.innerHTML=d.data.map((p,i)=>`
+    <tr>
+      <td style="color:var(--text3)">${i+1}</td>
+      <td><strong>${p.name}</strong></td>
+      <td>${getCatTag(p.category)}</td>
+      <td>
+        <div style="display:flex;align-items:center;gap:8px">
+          <span>${fmt(p.revenue)}</span>
+          <div style="flex:1;max-width:100px"><div class="progress-bar-bg"><div class="progress-bar" style="width:${(p.revenue/maxRev*100).toFixed(1)}%;background:#6366f1"></div></div></div>
+        </div>
+      </td>
+      <td>${fmt(p.sales)}</td>
+      <td>${fmtN(p.quantity)}</td>
+    </tr>`).join('');
+}
+
+// ── CRUD ───────────────────────────────────────────────────────────
+function openAddModal(){
+  document.getElementById('modal-title').textContent='Add New Record';
+  document.getElementById('edit-id').value='';
+  document.getElementById('edit-product').value='';
+  document.getElementById('edit-category').value='';
+  document.getElementById('edit-sales').value='';
+  document.getElementById('edit-qty').value='';
+  document.getElementById('edit-date').value=new Date().toISOString().slice(0,10);
+  document.getElementById('edit-revenue').value='';
+  document.getElementById('save-btn').textContent='Add Record';
+  document.getElementById('edit-modal').classList.add('open');
+}
+
+async function editRecord(id){
+  const r=await fetch(`/record/${id}/`);
+  const d=await r.json();
+  document.getElementById('modal-title').textContent='Edit Record';
+  document.getElementById('edit-id').value=d.id;
+  document.getElementById('edit-product').value=d.product_name;
+  document.getElementById('edit-category').value=d.category;
+  document.getElementById('edit-sales').value=d.sales_amount;
+  document.getElementById('edit-qty').value=d.quantity_sold;
+  document.getElementById('edit-date').value=d.date;
+  document.getElementById('edit-revenue').value=d.revenue;
+  document.getElementById('save-btn').textContent='Save Changes';
+  document.getElementById('edit-modal').classList.add('open');
+}
+
+async function saveRecord(){
+  const id=document.getElementById('edit-id').value;
+  const body={
+    product_name:document.getElementById('edit-product').value.trim(),
+    category:document.getElementById('edit-category').value.trim()||'General',
+    sales_amount:parseFloat(document.getElementById('edit-sales').value),
+    quantity_sold:parseInt(document.getElementById('edit-qty').value),
+    date:document.getElementById('edit-date').value,
+    revenue:parseFloat(document.getElementById('edit-revenue').value),
+  };
+  if(!body.product_name||!body.date||isNaN(body.sales_amount)||isNaN(body.revenue)){
+    showToast('Please fill all required fields.','error');return;
+  }
+  const url=id?`/record/${id}/`:'/record/add/';
+  const method=id?'PUT':'POST';
+  const r=await fetch(url,{method,headers:{'Content-Type':'application/json','X-CSRFToken':CSRF},body:JSON.stringify(body)});
+  const d=await r.json();
+  if(d.success){
+    showToast(d.message);
+    closeModal('edit-modal');
+    refreshAllData();
+    if(document.getElementById('section-records').style.display!=='none') loadRecords();
+  } else {
+    showToast(d.error||'Error saving record.','error');
+  }
+}
+
+async function deleteRecord(id){
+  if(!confirm('Delete this record? This cannot be undone.')) return;
+  const r=await fetch(`/record/${id}/`,{method:'DELETE',headers:{'X-CSRFToken':CSRF}});
+  const d=await r.json();
+  if(d.success){showToast(d.message);loadRecords();refreshAllData();}
+  else{showToast(d.error||'Delete failed.','error');}
+}
+
+function closeModal(id){document.getElementById(id).classList.remove('open');}
+document.getElementById('edit-modal').addEventListener('click',function(e){if(e.target===this)closeModal('edit-modal');});
+
+// ── Upload ─────────────────────────────────────────────────────────
+let selectedFile=null;
+function handleFileSelect(input){
+  selectedFile=input.files[0];
+  document.getElementById('file-name').textContent=selectedFile?'Selected: '+selectedFile.name:'';
+}
+
+const zone=document.getElementById('upload-zone');
+zone.addEventListener('dragover',e=>{e.preventDefault();zone.classList.add('dragover');});
+zone.addEventListener('dragleave',()=>zone.classList.remove('dragover'));
+zone.addEventListener('drop',e=>{
+  e.preventDefault();zone.classList.remove('dragover');
+  const f=e.dataTransfer.files[0];
+  if(f){selectedFile=f;document.getElementById('file-name').textContent='Selected: '+f.name;}
+});
+
+async function submitUpload(){
+  if(!selectedFile){showToast('Please select a file first.','error');return;}
+  const prog=document.getElementById('upload-progress');
+  const bar=document.getElementById('upload-bar-fill');
+  const status=document.getElementById('upload-status');
+  prog.classList.add('show');
+  bar.style.width='30%';
+  status.textContent='Uploading and processing...';
+  const fd=new FormData();
+  fd.append('file',selectedFile);
+  try{
+    bar.style.width='70%';
+    const r=await fetch('/upload/',{method:'POST',headers:{'X-CSRFToken':CSRF},body:fd});
+    const d=await r.json();
+    bar.style.width='100%';
+    if(d.success){
+      status.textContent=d.message;
+      showToast(d.message);
+      selectedFile=null;
+      document.getElementById('file-name').textContent='';
+      document.getElementById('file-input').value='';
+      refreshAllData();
+      setTimeout(()=>{prog.classList.remove('show');bar.style.width='0%';},2000);
+    } else {
+      status.textContent='Error: '+d.error;
+      bar.style.background='#ef4444';
+      showToast(d.error,'error');
+      setTimeout(()=>{prog.classList.remove('show');bar.style.width='0%';bar.style.background='';},3000);
+    }
+  } catch(e){
+    showToast('Network error. Please try again.','error');
+    prog.classList.remove('show');bar.style.width='0%';
+  }
+}
+
+function downloadSample(){
+  const csv=`Product Name,Product Category,Sales Amount,Quantity Sold,Date,Revenue\nLaptop Pro X,Electronics,1200.00,15,2024-01-15,18000.00\nWireless Mouse,Accessories,25.99,120,2024-01-20,3118.80\nDesk Chair,Furniture,349.99,8,2024-02-10,2799.92\nMonitor 4K,Electronics,450.00,20,2024-02-15,9000.00\nKeyboard,Accessories,79.99,50,2024-03-05,3999.50\nHeadphones Pro,Electronics,199.99,35,2024-03-20,6999.65\nStanding Desk,Furniture,699.99,5,2024-04-01,3499.95\nWebcam HD,Accessories,89.99,40,2024-04-10,3599.60`;
+  const blob=new Blob([csv],{type:'text/csv'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url;a.download='sample_sales_data.csv';a.click();
+  URL.revokeObjectURL(url);
+  showToast('Sample CSV downloaded!');
+}
+
+// ── Refresh All ────────────────────────────────────────────────────
+async function refreshAllData(){
+  await Promise.all([loadStats(),loadMonthlyChart(),loadCategoryChart(),loadTopProductsChart(),loadDailyChart(),loadMonthlyQtyChart(),loadCategoryQtyChart(),loadSalesSizeChart(),loadRevenueDistChart()]);
+}
+
+// ── Drag & Drop Logic ──────────────────────────────────────────────
+function initDragAndDrop() {
+  const grid = document.querySelector('.charts-grid');
+  if(!grid) return;
+  const cards = grid.querySelectorAll('.card');
+  let draggedCard = null;
+  
+  cards.forEach((card, index) => {
+    card.draggable = true;
+    card.classList.add('draggable');
+    card.style.order = index;
+    
+    card.addEventListener('dragstart', function(e) {
+      draggedCard = this;
+      setTimeout(() => this.classList.add('dragging'), 0);
+      e.dataTransfer.effectAllowed = 'move';
+      // Required for Firefox
+      e.dataTransfer.setData('text/plain', this.style.order);
+    });
+    
+    card.addEventListener('dragend', function() {
+      draggedCard = null;
+      this.classList.remove('dragging');
+      cards.forEach(c => c.classList.remove('drag-over'));
+    });
+    
+    card.addEventListener('dragover', function(e) {
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'move';
+      if(this !== draggedCard) this.classList.add('drag-over');
+      return false;
+    });
+    
+    card.addEventListener('dragleave', function() {
+      this.classList.remove('drag-over');
+    });
+    
+    card.addEventListener('drop', function(e) {
+      e.preventDefault();
+      e.stopPropagation();
+      this.classList.remove('drag-over');
+      
+      if (draggedCard && this !== draggedCard) {
+        const tempOrder = this.style.order;
+        this.style.order = draggedCard.style.order;
+        draggedCard.style.order = tempOrder;
+      }
+      return false;
+    });
+  });
+}
+
+// ── Init ───────────────────────────────────────────────────────────
+refreshAllData();
+initDragAndDrop();
+</script>
+</body>
+</html>
